@@ -83,6 +83,7 @@ export function providerConfigSeed(entry: ProviderRegistryEntry): OcxProviderCon
     ...(entry.autoToolChoiceOnlyModels ? { autoToolChoiceOnlyModels: [...entry.autoToolChoiceOnlyModels] } : {}),
     ...(entry.preserveReasoningContentModels ? { preserveReasoningContentModels: [...entry.preserveReasoningContentModels] } : {}),
     ...(entry.escapeBuiltinToolNames !== undefined ? { escapeBuiltinToolNames: entry.escapeBuiltinToolNames } : {}),
+    ...(entry.allowNativeLocalReadOnlyExec !== undefined ? { allowNativeLocalReadOnlyExec: entry.allowNativeLocalReadOnlyExec } : {}),
     ...(entry.googleMode ? { googleMode: entry.googleMode } : {}),
     ...(entry.project ? { project: entry.project } : {}),
     ...(entry.location ? { location: entry.location } : {}),
@@ -179,6 +180,9 @@ export function enrichProviderFromRegistry(name: string, prov: OcxProviderConfig
   if (!prov.autoToolChoiceOnlyModels && seed.autoToolChoiceOnlyModels) prov.autoToolChoiceOnlyModels = [...seed.autoToolChoiceOnlyModels];
   if (!prov.preserveReasoningContentModels && seed.preserveReasoningContentModels) prov.preserveReasoningContentModels = [...seed.preserveReasoningContentModels];
   if (prov.escapeBuiltinToolNames === undefined && seed.escapeBuiltinToolNames !== undefined) prov.escapeBuiltinToolNames = seed.escapeBuiltinToolNames;
+  if (prov.allowNativeLocalReadOnlyExec === undefined && seed.allowNativeLocalReadOnlyExec !== undefined) {
+    prov.allowNativeLocalReadOnlyExec = seed.allowNativeLocalReadOnlyExec;
+  }
 }
 
 export function deriveFeaturedProviderIds(): string[] {

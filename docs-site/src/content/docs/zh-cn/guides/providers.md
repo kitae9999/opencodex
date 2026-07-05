@@ -82,10 +82,13 @@ opencodex 内置了一个基于密钥的提供商目录（大多数兼容 OpenAI
 Cursor 作为单独的实验性 adapter 进行跟踪。`adapter: "cursor"` 会作为实验性本地配置出现在
 `ocx init` 和 dashboard Add Provider picker 中，并保存 Cursor 的静态公开模型目录 metadata。配置
 Cursor access token 后，opencodex 会使用 Cursor live HTTP/2 transport。Cursor 服务器直接发起的
-native read/write/delete/ls/grep/shell/fetch 执行默认禁用，因为它会绕过 Codex 的 approval 和
-sandbox 路径；只有在可信本地实验中才设置 `unsafeAllowNativeLocalExec: true`。旧的
-`allowNativeLocalExec` 拼写仅作为 deprecated 过渡 alias 被接受。MCP、屏幕录制和 computer-use
-通过 executor hook 暴露；没有配置本地 executor 时，opencodex 会返回 typed no-executor 结果。
+native 执行采用分离策略：Cursor OAuth provider 默认启用 native read/ls/grep，因为 Composer
+依赖这些工具快速收集上下文；native write/delete/shell/fetch 仍保持禁用，因为它们会绕过 Codex 的
+approval 和 sandbox 路径。若要恢复旧的全部 fail-closed 行为，可设置
+`allowNativeLocalReadOnlyExec: false`；`unsafeAllowNativeLocalExec: true` 还会允许
+write/delete/shell/fetch，风险更高。旧的 `allowNativeLocalExec` 拼写仅作为 full unsafe mode 的
+deprecated 过渡 alias 被接受。MCP、屏幕录制和 computer-use 通过 executor hook
+暴露；没有配置本地 executor 时，opencodex 会返回 typed no-executor 结果。
 Cursor OAuth 和 live model discovery 已在这个实验性 adapter 中启用；Cursor 仍不会出现在 key-login
 列表中。
 :::

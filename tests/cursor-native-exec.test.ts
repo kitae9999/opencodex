@@ -14,6 +14,7 @@ import {
   ExecServerMessageSchema,
   FetchArgsSchema,
   GrepArgsSchema,
+  LsArgsSchema,
   McpToolDefinitionSchema,
   McpArgsSchema,
   McpResultSchema,
@@ -156,6 +157,54 @@ describe("Cursor native exec bridge", () => {
     if (deniedFetch.message.value.result.case === "error") {
       expect(deniedFetch.message.value.result.value.error).toContain("bypasses Codex approval and sandbox");
     }
+  });
+
+  test("allows read-only local fs execution with narrow opt-in", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "ocx-cursor-readonly-"));
+    const path = join(dir, "note.txt");
+    writeFileSync(path, "alpha\nbeta\n");
+
+    const read = decode((await handleCursorNativeExec(execMessage({
+      case: "readArgs",
+      value: create(ReadArgsSchema, { path }),
+    }), { allowNativeLocalReadOnlyExec: true }))[0]);
+    expect(read.message.case).toBe("readResult");
+    expect(read.message.value.result.case).toBe("success");
+
+    const ls = decode((await handleCursorNativeExec(execMessage({
+      case: "lsArgs",
+      value: create(LsArgsSchema, { path: dir }),
+    }), { allowNativeLocalReadOnlyExec: true }))[0]);
+    expect(ls.message.case).toBe("lsResult");
+    expect(ls.message.value.result.case).toBe("success");
+
+    const grep = decode((await handleCursorNativeExec(execMessage({
+      case: "grepArgs",
+      value: create(GrepArgsSchema, { path: dir, pattern: "alpha", outputMode: "content" }),
+    }), { allowNativeLocalReadOnlyExec: true }))[0]);
+    expect(grep.message.case).toBe("grepResult");
+    expect(grep.message.value.result.case).toBe("success");
+
+    const write = decode((await handleCursorNativeExec(execMessage({
+      case: "writeArgs",
+      value: create(WriteArgsSchema, { path: join(dir, "write.txt"), fileText: "blocked" }),
+    }), { allowNativeLocalReadOnlyExec: true }))[0]);
+    expect(write.message.case).toBe("writeResult");
+    expect(write.message.value.result.case).toBe("rejected");
+
+    const shell = decode((await handleCursorNativeExec(execMessage({
+      case: "shellArgs",
+      value: create(ShellArgsSchema, { command: "printf blocked", workingDirectory: dir }),
+    }), { allowNativeLocalReadOnlyExec: true }))[0]);
+    expect(shell.message.case).toBe("shellResult");
+    expect(shell.message.value.result.case).toBe("failure");
+
+    const fetched = decode((await handleCursorNativeExec(execMessage({
+      case: "fetchArgs",
+      value: create(FetchArgsSchema, { url: "https://example.test/doc" }),
+    }), { allowNativeLocalReadOnlyExec: true }))[0]);
+    expect(fetched.message.case).toBe("fetchResult");
+    expect(fetched.message.value.result.case).toBe("error");
   });
 
   test("writes and reads files in a temp directory with unsafe opt-in", async () => {

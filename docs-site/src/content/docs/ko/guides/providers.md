@@ -97,10 +97,13 @@ Gateway**는 URL에 계정 + 게이트웨이 id를 채워야 합니다.
 Cursor는 별도의 실험적 어댑터로 추적합니다. `adapter: "cursor"`는 `ocx init`과 dashboard Add
 Provider picker에 실험적 local config 항목으로 표시되며, Cursor의 static public model catalog
 metadata를 저장합니다. Cursor access token이 설정되면 opencodex는 Cursor live HTTP/2 transport를
-사용합니다. Cursor 서버가 직접 보내는 native read/write/delete/ls/grep/shell/fetch 실행은 Codex
-승인 및 sandbox 경로를 우회하므로 기본적으로 비활성화되어 있습니다. 신뢰한 로컬 실험에서만
-`unsafeAllowNativeLocalExec: true`를 설정하세요. 기존 `allowNativeLocalExec` 표기는 deprecated
-전환 alias로만 허용됩니다. MCP, 화면 녹화, computer-use는 executor hook으로 열려 있으며, 로컬
+사용합니다. Cursor 서버가 직접 보내는 native 실행은 분리 정책을 씁니다. Composer가 빠른 context
+수집에 의존하는 native read/ls/grep은 Cursor OAuth provider에서 기본 활성화되고,
+write/delete/shell/fetch는 Codex 승인 및 sandbox 경로를 우회하므로 계속 비활성화됩니다.
+이전처럼 전부 fail-closed로 돌리려면 `allowNativeLocalReadOnlyExec: false`를 설정하세요.
+write/delete/shell/fetch까지 허용하는 `unsafeAllowNativeLocalExec: true`는 더 넓은 위험 옵션입니다.
+기존 `allowNativeLocalExec` 표기는 full unsafe mode의 deprecated 전환 alias로만 허용됩니다.
+MCP, 화면 녹화, computer-use는 executor hook으로 열려 있으며, 로컬
 executor가 없으면 정책 차단이 아니라 typed no-executor 결과를 반환합니다. Cursor OAuth와 live
 model discovery는 이 실험적 어댑터에서 활성화되어 있으며, Cursor는 여전히 key-login 목록에는
 표시되지 않습니다.

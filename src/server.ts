@@ -1648,6 +1648,7 @@ export function safeConfigDTO(config: OcxConfig): unknown {
       "autoToolChoiceOnlyModels",
       "preserveReasoningContentModels",
       "escapeBuiltinToolNames",
+      "allowNativeLocalReadOnlyExec",
     ] as const) {
       copyIfDefined(dto, provider, key);
     }

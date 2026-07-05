@@ -333,7 +333,11 @@ class LiveCursorTransport implements CursorTransport {
     this.activeClientToolFinalizeGraceMs = this.clientToolFinalizeGraceMs;
     // Desktop (computer-use / record-screen) executors are available even with no MCP servers.
     this.desktopDeps = desktopDepsFromConfig(input.provider.desktopExecutor);
-    this.execContext = { ...this.desktopDeps, unsafeAllowNativeLocalExec: cursorUnsafeNativeLocalExecEnabled(input.provider) };
+    this.execContext = {
+      ...this.desktopDeps,
+      unsafeAllowNativeLocalExec: cursorUnsafeNativeLocalExecEnabled(input.provider),
+      allowNativeLocalReadOnlyExec: input.provider.allowNativeLocalReadOnlyExec === true,
+    };
     const servers = resolveMcpServers(input.provider);
     if (servers.length > 0) {
       this.mcpManager = new CursorMcpManager(servers, {
@@ -359,10 +363,15 @@ class LiveCursorTransport implements CursorTransport {
             ...mcpDepsFromManager(this.mcpManager!),
             mcpToolDefs,
             unsafeAllowNativeLocalExec: cursorUnsafeNativeLocalExecEnabled(this.input.provider),
+            allowNativeLocalReadOnlyExec: this.input.provider.allowNativeLocalReadOnlyExec === true,
           };
         } catch (err) {
           console.warn(`[cursor-mcp] preparation failed, MCP disabled for this stream: ${err instanceof Error ? err.message : String(err)}`);
-          this.execContext = { ...this.desktopDeps, unsafeAllowNativeLocalExec: cursorUnsafeNativeLocalExecEnabled(this.input.provider) };
+          this.execContext = {
+            ...this.desktopDeps,
+            unsafeAllowNativeLocalExec: cursorUnsafeNativeLocalExecEnabled(this.input.provider),
+            allowNativeLocalReadOnlyExec: this.input.provider.allowNativeLocalReadOnlyExec === true,
+          };
         }
       })();
     }

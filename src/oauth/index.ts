@@ -296,6 +296,10 @@ export function reconcileOAuthProviders(config: OcxConfig): boolean {
       prov.defaultModel = preset.defaultModel;
       changed = true;
     }
+    if (name === "cursor" && prov.allowNativeLocalReadOnlyExec === undefined && preset.allowNativeLocalReadOnlyExec !== undefined) {
+      prov.allowNativeLocalReadOnlyExec = preset.allowNativeLocalReadOnlyExec;
+      changed = true;
+    }
   }
   if (changed) saveConfig(config);
   return changed;

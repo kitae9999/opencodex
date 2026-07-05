@@ -432,6 +432,12 @@ export interface OcxProviderConfig {
    * controlled by their own opt-in config.
    */
   unsafeAllowNativeLocalExec?: boolean;
+  /**
+   * Cursor adapter only: narrower opt-in for Cursor server-driven built-in read/ls/grep execution.
+   * Mutating file operations, shell, and fetch remain blocked. This is useful for comparing Composer
+   * performance without granting full local exec.
+   */
+  allowNativeLocalReadOnlyExec?: boolean;
   /** @deprecated Use unsafeAllowNativeLocalExec. Kept as a transition alias for local experiments. */
   allowNativeLocalExec?: boolean;
 }

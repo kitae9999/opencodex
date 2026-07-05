@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { buildCatalogEntries } from "../src/codex-catalog";
 import { getJawcodeModelMetadata, resolveJawcodeProvider } from "../src/generated/jawcode-model-metadata";
 import { buildInitProviders } from "../src/init";
-import { OAUTH_PROVIDERS } from "../src/oauth";
+import { OAUTH_PROVIDERS, reconcileOAuthProviders, upsertOAuthProvider } from "../src/oauth";
 import { enrichProviderFromCatalog, KEY_LOGIN_PROVIDERS } from "../src/oauth/key-providers";
 import {
   deriveFeaturedProviderIds,
@@ -14,7 +14,7 @@ import {
 } from "../src/providers/derive";
 import { PROVIDER_REGISTRY } from "../src/providers/registry";
 import { resolveAdapter } from "../src/server";
-import type { OcxProviderConfig } from "../src/types";
+import type { OcxConfig, OcxProviderConfig } from "../src/types";
 
 function nativeTemplate(): Record<string, unknown> {
   return {
@@ -85,6 +85,7 @@ describe("provider registry parity", () => {
     });
     expect(cursor?.note).toContain("Live transport");
     expect(cursor?.note).toContain("live model discovery");
+    expect(cursor?.note).toContain("Native read/ls/grep");
     expect(cursor?.note).toContain("provider.unsafeAllowNativeLocalExec");
     expect(cursor?.models).toContain("auto");
     expect(cursor?.models?.length).toBeGreaterThanOrEqual(40);
@@ -109,6 +110,7 @@ describe("provider registry parity", () => {
       baseUrl: "https://api2.cursor.sh",
       liveModels: true,
       defaultModel: "auto",
+      allowNativeLocalReadOnlyExec: true,
     });
     expect(seed.models).toContain("auto");
     expect(seed.models).toContain("composer-2.5");
@@ -125,6 +127,7 @@ describe("provider registry parity", () => {
     expect(savedCursor).toMatchObject({
       liveModels: true,
       defaultModel: "auto",
+      allowNativeLocalReadOnlyExec: true,
     });
     expect(savedCursor.models).toContain("auto");
     expect(savedCursor.models).toContain("composer-2.5");
@@ -155,6 +158,27 @@ describe("provider registry parity", () => {
     expect(OAUTH_PROVIDERS["google-antigravity"].providerConfig.models).toContain("gemini-3.5-flash-high");
     expect(OAUTH_PROVIDERS["google-antigravity"].providerConfig.models).toContain("gemini-3.1-pro-high");
     expect(OAUTH_PROVIDERS["google-antigravity"].providerConfig.modelContextWindows?.["gemini-3.1-pro-high"]).toBe(1_048_576);
+    expect(OAUTH_PROVIDERS.cursor.providerConfig.allowNativeLocalReadOnlyExec).toBe(true);
+  });
+
+  test("Cursor OAuth login seeds read-only native exec while preserving explicit opt-out", () => {
+    const config: OcxConfig = { port: 10100, providers: {}, defaultProvider: "cursor" };
+
+    upsertOAuthProvider(config, "cursor");
+
+    expect(config.providers.cursor).toMatchObject({
+      adapter: "cursor",
+      authMode: "oauth",
+      allowNativeLocalReadOnlyExec: true,
+    });
+
+    config.providers.cursor = {
+      ...OAUTH_PROVIDERS.cursor.providerConfig,
+      allowNativeLocalReadOnlyExec: false,
+    };
+
+    expect(reconcileOAuthProviders(config)).toBe(false);
+    expect(config.providers.cursor.allowNativeLocalReadOnlyExec).toBe(false);
   });
 
   test("GUI preset projection preserves current featured set plus key catalog and custom", () => {

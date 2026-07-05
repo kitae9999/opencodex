@@ -186,7 +186,7 @@ next Codex session. opencodex keeps two separate behaviors:
 | Kimi (Moonshot) | `openai-chat` | oauth / key |
 | Google Gemini | `google` | key |
 | Azure OpenAI | `azure-openai` | key |
-| Cursor (experimental) | `cursor` | dashboard/local config; live transport; unsafe native local exec is opt-in |
+| Cursor (experimental) | `cursor` | dashboard/local config; live transport; read-only native local exec by default; unsafe native local exec is opt-in |
 | Ollama Cloud + 17-provider catalog | `openai-chat` | key |
 | Ollama / vLLM / LM Studio (local) | `openai-chat` | key (usually blank) |
 | Any OpenAI-compatible endpoint | `openai-chat` | key |
@@ -196,10 +196,13 @@ Plus DeepSeek, Groq, OpenRouter, Together, Fireworks, Cerebras, Mistral, Hugging
 Cursor support is a staged experimental bridge: it appears in `ocx init` and the dashboard Add
 Provider picker as a local config with Cursor's static public model catalog. Live
 HTTP/2 transport is enabled when a Cursor access token is configured. Cursor server-driven native
-read/write/delete/ls/grep/shell/fetch execution is disabled by default because it bypasses Codex's
-approval and sandbox path; set `unsafeAllowNativeLocalExec: true` only for trusted local
-experiments. The older `allowNativeLocalExec` spelling is accepted as a deprecated transition
-alias.
+read/ls/grep execution is enabled by default for Cursor OAuth providers because Composer relies on
+those tools for fast context gathering. Native write/delete/shell/fetch stays disabled because it
+bypasses Codex's approval and sandbox path; set `unsafeAllowNativeLocalExec: true` only for trusted
+local experiments that may also run write/delete/shell/fetch. Set
+`allowNativeLocalReadOnlyExec: false` to restore the older fail-closed behavior. The older
+`allowNativeLocalExec` spelling is accepted as a deprecated transition alias for the full unsafe
+mode.
 MCP, screen recording, and computer-use are exposed through executor hooks; when no local executor
 is configured, opencodex returns typed no-executor results instead of policy-blocking the request.
 Cursor OAuth and live model discovery are enabled for the experimental Cursor adapter.

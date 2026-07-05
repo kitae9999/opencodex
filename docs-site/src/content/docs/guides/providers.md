@@ -98,10 +98,14 @@ Cursor is tracked separately as an experimental adapter. `adapter: "cursor"` app
 and the dashboard Add Provider picker as an experimental local config entry with Cursor's static
 public model catalog metadata. When a Cursor access token is configured, opencodex uses Cursor's
 live HTTP/2 transport. Cursor server-driven native read/write/delete/ls/grep/shell/fetch execution
-is disabled by default because it bypasses Codex's approval and sandbox path; set
-`unsafeAllowNativeLocalExec: true` only for trusted local experiments. The older
-`allowNativeLocalExec` spelling is accepted as a deprecated transition alias. MCP, screen recording,
-and computer-use are available as executor hooks; without a configured local executor, opencodex
+uses a split policy: native read/ls/grep is enabled by default for Cursor OAuth providers because
+Composer relies on those tools for fast context gathering, while native write/delete/shell/fetch
+stays disabled because it bypasses Codex's approval and sandbox path. Set
+`allowNativeLocalReadOnlyExec: false` to restore the older fail-closed behavior; set
+`unsafeAllowNativeLocalExec: true` only for trusted local experiments that may also run
+write/delete/shell/fetch. The older `allowNativeLocalExec` spelling is accepted as a deprecated
+transition alias for the full unsafe mode. MCP, screen recording, and computer-use
+are available as executor hooks; without a configured local executor, opencodex
 returns typed no-executor results instead of policy-blocking the request. Cursor OAuth and live
 model discovery are enabled for this experimental adapter; Cursor is still not shown in key-login
 lists.

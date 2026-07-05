@@ -63,6 +63,8 @@ export interface CursorNativeExecContext extends CursorNativeExecDeps {
   clientToolDefs?: McpToolDefinition[];
   /** Unsafe opt-in escape hatch for Cursor server-driven local fs/shell/fetch execution. */
   unsafeAllowNativeLocalExec?: boolean;
+  /** Narrow opt-in for Cursor server-driven local read/ls/grep execution only. */
+  allowNativeLocalReadOnlyExec?: boolean;
   /** @deprecated Use unsafeAllowNativeLocalExec. Kept as a transition alias for local experiments. */
   allowNativeLocalExec?: boolean;
   /** apply_patch is visible for this request; Cursor-native write/delete must not bypass Codex. */
@@ -71,6 +73,12 @@ export interface CursorNativeExecContext extends CursorNativeExecDeps {
 
 export function cursorUnsafeNativeLocalExecEnabled(input: Pick<CursorNativeExecContext, "unsafeAllowNativeLocalExec" | "allowNativeLocalExec"> = {}): boolean {
   return input.unsafeAllowNativeLocalExec === true || input.allowNativeLocalExec === true;
+}
+
+export function cursorNativeLocalReadOnlyExecEnabled(
+  input: Pick<CursorNativeExecContext, "unsafeAllowNativeLocalExec" | "allowNativeLocalExec" | "allowNativeLocalReadOnlyExec"> = {},
+): boolean {
+  return cursorUnsafeNativeLocalExecEnabled(input) || input.allowNativeLocalReadOnlyExec === true;
 }
 
 /**
@@ -145,12 +153,14 @@ export async function handleCursorNativeExec(execMsg: ExecServerMessage, deps: C
       result: { case: "success", value: create(RequestContextSuccessSchema, { requestContext: create(RequestContextSchema, { tools }) }) },
     }))];
   }
-  if (!cursorUnsafeNativeLocalExecEnabled(deps)) {
+  if (!cursorNativeLocalReadOnlyExecEnabled(deps)) {
     if (execCase === "readArgs") return [rejectReadExecForPolicy(execMsg)];
-    if (execCase === "writeArgs") return [rejectWriteExecForPolicy(execMsg)];
-    if (execCase === "deleteArgs") return [rejectDeleteExecForPolicy(execMsg)];
     if (execCase === "lsArgs") return [rejectLsExecForPolicy(execMsg)];
     if (execCase === "grepArgs") return [rejectGrepExecForPolicy(execMsg)];
+  }
+  if (!cursorUnsafeNativeLocalExecEnabled(deps)) {
+    if (execCase === "writeArgs") return [rejectWriteExecForPolicy(execMsg)];
+    if (execCase === "deleteArgs") return [rejectDeleteExecForPolicy(execMsg)];
     if (execCase === "shellArgs") return [rejectShellExecForPolicy(execMsg)];
     if (execCase === "shellStreamArgs") return rejectShellStreamExecForPolicy(execMsg);
     if (execCase === "backgroundShellSpawnArgs") return [rejectBackgroundShellSpawnExecForPolicy(execMsg)];
